@@ -10,6 +10,7 @@ A general product is what links the sources together:
   * SKUs with the same name (ignoring spaces and punctuation) are one product;
   * committee decisions that no sale is linked to join the product that already
     holds a decision with the same product name, or become a product of their own.
+  * a committee row with an "l" list (price-list ids) joins those price-list products directly.
 A committee decision linked to SKUs in several products appears in each of them.
 
 Run: python3 tools/build_catalog.py
@@ -96,7 +97,7 @@ for p in P:
     for i in p['pr']:
         r_groups[i].add('M:%s' % p['m'])
 for r in R:
-    if r['id'] not in r_groups:
+    if r['id'] not in r_groups and not r.get('l'):
         find('R:' + r['p'])
 
 members = defaultdict(list)
@@ -132,7 +133,11 @@ for r in R:
         for g in gs.values():
             g['pr'].append(r['id'])
 for r in R:
-    if r['id'] not in r_groups:
+    if r.get('l'):
+        for g in {id(x): x for x in (gid_of['L:' + L24idx[i]['p']] for i in r['l'])}.values():
+            if r['id'] not in g['pr']:
+                g['pr'].append(r['id'])
+    elif r['id'] not in r_groups:
         key = 'R:' + r['p']
         g = gid_of.get(key)
         same = next((g2 for g2 in groups if g2 is not g and any(Ridx[i]['p'] == r['p'] for i in g2['pr'])), None)
